@@ -1,0 +1,4 @@
+singleServerConfig:
+  address: "redis://redis:6379"
+  password: "123456"
+  database: 0

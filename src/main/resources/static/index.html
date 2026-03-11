@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品详情</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <h1>商品详情</h1>
+        <div v-if="goods">
+            <p><strong>商品名称:</strong> {{ goods.name }}</p>
+            <p><strong>商品价格:</strong> &yen;{{ goods.price }}</p>
+            <p><strong>商品库存:</strong> {{ goods.stock }}</p>
+            <p><strong>上架时间:</strong> {{ goods.createTime }}</p>
+        </div>
+        <div v-else>
+            <p>正在加载商品信息...</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

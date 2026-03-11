@@ -1,0 +1,103 @@
+services:
+  # Spring Boot 应用实例 1
+  app1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: user-app1
+    ports:
+      - "8081:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ecommerce?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=123456 # <--- 请替换为您的MySQL root密码
+      - SPRING_REDIS_HOST=redis
+      - REDIS_PASSWORD=123456 # <--- 请替换为您的Redis密码
+    depends_on:
+      mysql: 
+        condition: service_healthy
+      redis: 
+        condition: service_healthy
+    networks:
+      - user-net
+
+  # Spring Boot 应用实例 2
+  app2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: user-app2
+    ports:
+      - "8082:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ecommerce?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=123456 # <--- 请替换为您的MySQL root密码
+      - SPRING_REDIS_HOST=redis
+      - REDIS_PASSWORD=123456 # <--- 请替换为您的Redis密码
+    depends_on:
+      mysql: 
+        condition: service_healthy
+      redis: 
+        condition: service_healthy
+    networks:
+      - user-net
+
+  # Nginx 服务
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: user-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./src/main/resources/static:/usr/share/nginx/html/static
+    depends_on:
+      - app1
+      - app2
+    networks:
+      - user-net
+
+  # MySQL 服务
+  mysql:
+    image: mysql:8.0
+    container_name: user-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456 # <--- 请替换为您的MySQL root密码
+      - MYSQL_DATABASE=ecommerce
+    volumes:
+      - ./mysql-data:/var/lib/mysql # <--- 请将 ./mysql-data 替换为您希望在本地存储MySQL数据的路径
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql # 自动初始化数据库表结构和数据
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - user-net
+
+  # Redis 服务
+  redis:
+    image: redis:7.0
+    container_name: user-redis  
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass 123456 # <--- 请替换为您的Redis密码
+    volumes:
+      - ./redis-data:/data # <--- 请将 ./redis-data 替换为您希望在本地存储Redis数据的路径
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"] # <--- 请替换为您的Redis密码
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - user-net
+
+networks:
+  user-net:
+    driver: bridge
